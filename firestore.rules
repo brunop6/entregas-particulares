@@ -1,0 +1,161 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (docs/specs/02-design.md §2 and §6)
+// ===============================================================
+//
+// Collection: authorizedUsers
+// Document ID: the user's Google email, lowercase
+// Fields:
+//   - email: string (required, == document ID, <= 254 chars)
+//   - createdAt: int (required, ms epoch)
+// Readable (listed) by every authorized user: the "Acessos" screen shows the list (RF-ACC-2).
+// Immutable after creation; a user cannot delete their own email (RF-ACC-6).
+//
+// Collection: deliveries
+// Document ID: auto id
+// Fields (exactly these 10):
+//   - customerName: string (required, 1..200 chars)
+//   - customerKey: string (required, 1..200 chars)
+//   - quantity: int (required, 1..50)
+//   - arrivalDate: string (required, YYYY-MM-DD, a real calendar date)
+//   - status: string (required, 'in_stock' | 'picked_up')
+//   - pickupDate: string YYYY-MM-DD (real calendar date) | null
+//   - amountPaid: number >= 0 | null
+//   - paymentMethod: 'PIX' | 'CASH' | 'CARD' | null
+//   - createdDate: string (required, YYYY-MM-DD, a real calendar date)
+//   - createdAt: int (required, ms epoch)
+// Created always as 'in_stock'. Only two updates exist: pick up (in_stock -> picked_up) and its undo.
+// Only 'in_stock' deliveries can be deleted.
+//
+// Authorization: every user with a verified email that has a document in authorizedUsers can read and
+// write everything above (there are no roles, RF-AUTH-10).
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isAuthorized() {
+      return isAuthenticated()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/authorizedUsers/$(myEmail()));
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // YYYY-MM-DD that exists in the calendar (e.g. rejects 2026-02-31). Any year, past or future.
+    // In order: 31-day months, 30-day months, February up to the 28th, and February 29th of leap
+    // years (divisible by 4 and not by 100, or divisible by 400).
+    function isDateString(value) {
+      return value is string && (
+        value.matches('[0-9]{4}-(0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])')
+        || value.matches('[0-9]{4}-(0[469]|11)-(0[1-9]|[12][0-9]|30)')
+        || value.matches('[0-9]{4}-02-(0[1-9]|1[0-9]|2[0-8])')
+        || value.matches('([0-9]{2}(0[48]|[2468][048]|[13579][26])|([02468][048]|[13579][26])00)-02-29')
+      );
+    }
+
+    function isNonEmptyString(value, maxLen) {
+      return value is string && value.size() > 0 && value.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAuthorizedUser(email, data) {
+      return data.keys().hasOnly(['email', 'createdAt'])
+        && data.keys().hasAll(['email', 'createdAt'])
+        && email == email.lower()
+        && isValidEmail(email)
+        && data.email == email
+        && data.createdAt is int;
+    }
+
+    // Shape shared by every state of a delivery.
+    function isValidDelivery(data) {
+      return data.keys().hasOnly([
+          'customerName', 'customerKey', 'quantity', 'arrivalDate', 'status',
+          'pickupDate', 'amountPaid', 'paymentMethod', 'createdDate', 'createdAt'])
+        && data.keys().hasAll([
+          'customerName', 'customerKey', 'quantity', 'arrivalDate', 'status',
+          'pickupDate', 'amountPaid', 'paymentMethod', 'createdDate', 'createdAt'])
+        && isNonEmptyString(data.customerName, 200)
+        && isNonEmptyString(data.customerKey, 200)
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 50
+        && isDateString(data.arrivalDate)
+        && data.status in ['in_stock', 'picked_up']
+        && (data.pickupDate == null || isDateString(data.pickupDate))
+        && (data.amountPaid == null || (data.amountPaid is number && data.amountPaid >= 0))
+        && (data.paymentMethod == null || data.paymentMethod in ['PIX', 'CASH', 'CARD'])
+        && isDateString(data.createdDate)
+        && data.createdAt is int;
+    }
+
+    // RF-ARR-5: a new delivery is always in stock, with no pickup data.
+    function isValidNewDelivery(data) {
+      return isValidDelivery(data)
+        && data.status == 'in_stock'
+        && data.pickupDate == null
+        && data.amountPaid == null
+        && data.paymentMethod == null;
+    }
+
+    // RF-PCK-8 (pick up) and RF-PCK-10 (undo); nothing else may change.
+    function isValidDeliveryTransition(before, after) {
+      return isValidDelivery(after)
+        && after.diff(before).affectedKeys().hasOnly(['status', 'pickupDate', 'amountPaid', 'paymentMethod'])
+        && (
+          (before.status == 'in_stock'
+            && after.status == 'picked_up'
+            && isDateString(after.pickupDate)
+            && after.amountPaid is number
+            && after.paymentMethod in ['PIX', 'CASH', 'CARD'])
+          ||
+          (before.status == 'picked_up'
+            && after.status == 'in_stock'
+            && after.pickupDate == null
+            && after.amountPaid == null
+            && after.paymentMethod == null)
+        );
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /authorizedUsers/{email} {
+      // A signed-in user may check their own access (RF-AUTH-4), even when not authorized.
+      allow get: if isAuthenticated() && (email == myEmail() || isAuthorized());
+      allow list: if isAuthorized();
+      allow create: if isAuthorized() && isValidAuthorizedUser(email, request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthorized() && email != myEmail();
+    }
+
+    match /deliveries/{deliveryId} {
+      allow read: if isAuthorized();
+      allow create: if isAuthorized() && isValidNewDelivery(request.resource.data);
+      allow update: if isAuthorized() && isValidDeliveryTransition(resource.data, request.resource.data);
+      allow delete: if isAuthorized() && resource.data.status == 'in_stock';
+    }
+
+    // Default deny for every other path.
+  }
+}

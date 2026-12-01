@@ -4,38 +4,67 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O projeto
 
-App para um balcão de guarda de pacotes: registra o que chegou, dá baixa na retirada com a forma de pagamento e gera o resumo e a planilha do mês. Todo o código (HTML, CSS e JavaScript) está em [index.html](index.html). A interface, os identificadores e os dados são em português; mantenha esse padrão.
+**Entregas Particulares**: PWA Angular + Firebase, mobile first, para um balcão de guarda de pacotes. Registra o que chegou, dá baixa na retirada com a forma de pagamento e gera o resumo e a planilha do mês. É a reconstrução do antigo Artifact "Balcão de Pacotes" (`index.html`, removido; está no commit `26ce317`).
 
-## Execução
+As specs aprovadas em [docs/specs/](docs/specs/) são a fonte da verdade: [01-requisitos.md](docs/specs/01-requisitos.md) (IDs RF/RN/RN-C/RNF), [02-design.md](docs/specs/02-design.md), [03-tarefas.md](docs/specs/03-tarefas.md) e [04-paridade.md](docs/specs/04-paridade.md).
 
-Não há build, lint, testes nem gerenciador de pacotes, e a pasta não é um repositório git.
+## Regras de trabalho (obrigatórias)
 
-O app foi feito para rodar publicado como Artifact no Claude, com as capacidades `db` e `downloads`. Aberto direto no navegador, a tela aparece com um aviso, mas não carrega nem salva pacotes. Para testar o fluxo de dados localmente, é preciso simular `window.claude.use` (`db` e `downloads`). Antes de alterar código `claude.*` ou publicar, carregue a skill `artifact-capabilities`.
+1. **Não inferir regras de negócio.** Implemente só o que está nas specs. Comportamento não coberto, ambíguo ou contraditório → pare e pergunte ao usuário antes de decidir, inclusive para "melhorias óbvias" e correções. Decisões novas são registradas nas specs, com data.
+2. **Nunca commitar nem fazer deploy.** Nada de `git commit`, `git push`, `git init`, `firebase deploy` ou `firebase_deploy` (rules, indexes, auth, hosting). Isso é tarefa do desenvolvedor. Provisionar recursos no Firebase/GCP só com autorização explícita para aquele recurso.
+3. **Nomenclatura:** código, rotas, coleções, campos e valores gravados em inglês. Textos de interface e da planilha em pt-BR. Documentação (specs, READMEs, este arquivo) em pt-BR.
+4. **Arquitetura:** frontend segue a skill `angular-feature-architecture`; qualquer Cloud Function futura segue `backend-csr-architecture`. Rode o verificador de fronteiras depois de mexer em imports.
+5. **Security Rules:** mudanças em `firestore.rules` exigem atualizar e rodar `tests/firestore/`. As rules validam só o que o cliente já garante (RNF-SEC-2); validação nova é regra de negócio nova.
 
-## Restrições do formato Artifact
+## Comandos
 
-- O arquivo não tem `<!doctype>`, `<html>`, `<head>` nem `<body>`, porque a publicação adiciona essa estrutura.
-- Scripts externos vêm do cdnjs com versão fixa (SheetJS `xlsx` 0.18.5), e folhas de estilo externas, só do Google Fonts.
-- As cores são tokens em `:root`. O tema escuro está declarado duas vezes (`prefers-color-scheme` e `[data-theme="dark"]`); altere os dois blocos juntos.
-- Rodar fora do Claude (site próprio, outro servidor) exige trocar tudo o que usa `claude.use` por outro backend, como Firebase ou Supabase.
+```bash
+npm install
+npm run emulators -- [--import] [--export]       # dev: Auth 9099, Firestore 8080, UI 4000; seu usuário já autorizado (scripts/emulators.mjs)
+npm start                                        # ng serve, usa os emuladores (environment.development.ts)
+npx ng build                                     # produção → dist/entregas-particulares/browser
+npm test -- --watch=false                        # unitários (Vitest, src/**/*.spec.ts)
+npx ng test --include src/app/core/deliveries/delivery-domain.spec.ts --watch=false   # um arquivo
+npm run test:firestore                           # rules + lotes no emulador (tests/firestore, Vitest em Node)
+node ~/.claude/skills/angular-feature-architecture/scripts/check-boundaries.mjs src/app
+```
 
-## Arquitetura
+Testes com timers falsos em componentes: use `fixture.detectChanges()`, não `whenStable()` (o modo zoneless agenda via timers). `vi.mock` não é usado: lógica testável fica em funções puras (`*.model.ts`, `delivery-domain.ts`, `delivery-store.ts`).
 
-**Dados:** coleção `entregas`, um documento por lançamento: `nome`, `chave`, `qtd`, `entrada`, `status` (`estoque` ou `retirado`), `saida`, `valor`, `pagamento` (`PIX`, `DINHEIRO` ou `CARTÃO`), `criadoEm`, `ts`. As datas são strings `AAAA-MM-DD` no horário local (use `hoje()`, não `toISOString()`), comparadas como texto. `nome` é salvo em maiúsculas (`limpa`); `chave` é o nome sem acentos (`chave()`), usada para agrupar e buscar. Há dados já gravados, então mudanças nesses campos precisam continuar lendo os documentos antigos.
+## Stack e versões
 
-**Sincronização:** dois `onSnapshot` alimentam o mesmo `Map` `docs`:
+`environment.ts` é substituído por `environment.development.ts` no modo de desenvolvimento; por isso nenhum dos dois pode importar do outro (a config comum fica em `src/environments/firebase.config.ts`). O `ng build` de produção não pega erros do modo de desenvolvimento: confira também o `ng serve` no navegador.
 
-- `a`: `entrada` a partir do dia 1º de três meses atrás;
-- `b`: tudo com `status == 'estoque'`, de qualquer data.
+Angular 21.2 (standalone, zoneless, signals, Reactive Forms), `@angular/fire` 21.0.0, `firebase` 12.19, `xlsx` 0.18.5 fixo, Vitest. O `@angular/fire` 21 exige `firebase` ^12; mantenha **uma única cópia** de `firebase`/`@firebase/app` (`npm ls @firebase/app`), porque duas cópias quebram o registro dos componentes. AngularFire só registra as instâncias em `app.config.ts`; os services usam as funções modulares de `firebase/firestore` e `firebase/auth`.
 
-Cada documento guarda em `_lado` o último listener que o gravou, e um `removed` só o apaga se vier desse mesmo lado. `carregado` só vira `true` quando os dois entregam um snapshot que não veio do cache (ou quando um deles falha). Consequência: um lançamento com `entrada` anterior a essa janela sai das duas consultas quando é retirado, e por isso deixa de ser carregado, inclusive nos totais do mês da retirada.
+## Arquitetura (`src/app`)
 
-**Interface:** não há framework. As escritas vão para o banco e a tela se atualiza pelos snapshots, que chamam `render()`; este redesenha todas as abas (Retirar, Chegou, Mês), mesmo as ocultas. O DOM é montado com `el()`, que usa `textContent`; mantenha assim para os nomes de clientes. Erros de escrita passam por `erroEscrita()`, que traduz `err.code` (`invalid_argument` é tratado como acesso somente leitura; quem precisa gravar deve receber o compartilhamento como Editor).
+- `core/auth`: `AuthService` (sessão Google, `onSignOut(cleanup)`), `AuthorizationService` (verifica `authorizedUsers/{email}` uma vez por sessão) e os guards `authorizedGuard`, `unauthorizedGuard`, `guestGuard` em `auth.guards.ts`.
+- `core/deliveries`: modelo (`delivery.interface.ts`), configuração (`delivery.config.ts`), funções puras (`delivery-domain.ts`), merge de listeners (`delivery-store.ts` + `delivery-watch.ts`), `DeliveriesService` (sincronização) e `DeliveryWriterService` (gravações).
+- `core/ui`: `ToastService`, `StatusService`, `write-error.ts`, `app-pages.ts` (rotas das abas e links), `TabFocusService`, `APP_OPENED_DATE`.
+- `shared`: shell (layout autenticado, cabeçalho com "Acessos"/"Sair", abas, aviso, toast), `bottom-sheet`, `confirm-button`, pipes e `utils` (`format.ts`, `payment-labels.ts`).
+- `features`: `pickup` (/pickup, Retirar), `arrival` (/arrival, Chegou), `month-summary` (/month, Mês + planilha), `access` (/access, Acessos), `auth` (/sign-in, /no-access). Cada uma tem `README.md`.
+- O estado das abas (busca, formulário, mês) fica em services `providedIn: 'root'` para sobreviver à troca de aba (RF-SHELL-7); eles se limpam no "Sair".
+- A tela se atualiza só pelos snapshots; as gravações nunca alteram o estado local diretamente. O DOM usa só interpolação (nomes de clientes nunca viram HTML).
+- Estilos globais em `src/styles.scss` (tokens em `:root`, tema escuro por `prefers-color-scheme`); os componentes usam essas classes.
 
-**Retirada:** `darBaixa` atualiza um por um os documentos agrupados pela mesma `chave` (não é atômico). O "Desfazer" reverte os mesmos ids.
+## Dados
 
-**Aba Mês:** há dois critérios diferentes. A tabela, a planilha, "Pacotes que chegaram" e "Ainda guardados" filtram pelo mês de `entrada`. "Recebido no mês" e os totais por forma de pagamento filtram pelo mês de `saida`. Portanto, a soma de `VALOR PAGO` na planilha pode não bater com o total da tela.
+- `deliveries/{id}`: `customerName` (maiúsculas, até 200 caracteres), `customerKey` (sem acentos; agrupa e busca), `quantity` (1..50), `arrivalDate`, `status` (`in_stock`|`picked_up`), `pickupDate`, `amountPaid`, `paymentMethod` (`PIX`|`CASH`|`CARD`), `createdDate`, `createdAt` (ms). Datas são strings `AAAA-MM-DD` no horário local (use `today()`, nunca `toISOString()`), comparadas como texto.
+- `authorizedUsers/{email}`: `email`, `createdAt`. Todos os autorizados têm as mesmas permissões; ninguém remove o próprio e-mail.
 
-## Configuração
+**Sincronização (RF-SYNC, RN-C1, RN-C5):** três listeners alimentam um único store: `arrivalDate >= windowStart`, `status == in_stock` e `pickupDate >= windowStart`. `windowStart` = dia 1º do terceiro mês civil antes do atual. Um documento só sai do store quando nenhum listener o contém. O app fica "carregado" quando os três entregam um snapshot do servidor (ou um falha); depois disso, cada snapshot do servidor limpa o aviso de status (comportamento herdado do artefato).
 
-No começo do `<script>`: `PRECO` (reais por pacote) e `DIAS_ALERTA` (dias até a etiqueta "parado"). `valor` é gravado na retirada, mas a coluna `VALOR A PAGAR` da planilha é calculada com o `PRECO` atual, inclusive para meses antigos.
+**Aba Mês:** dois critérios intencionais. Tabela, planilha, "Pacotes que chegaram" e "Ainda guardados" usam o mês de entrada; "Recebido no mês" e os tiles por forma de pagamento usam o mês de saída. Meses anteriores à janela são buscados sob demanda (RN-C4); o seletor lista uma faixa contínua desde o mês mais antigo.
+
+**Baixa:** `writeBatch` atômico para o grupo inteiro e para o "Desfazer" (RN-C2). A planilha usa `amountPaid` para os retirados e `PRICE_PER_PACKAGE` atual para os guardados (RN-C3).
+
+## Estado atual (2026-12-01)
+
+Feito: tudo em [03-tarefas.md](docs/specs/03-tarefas.md), exceto a 7.3. App completo; projeto Firebase `entregas-particulares` com Firestore em `southamerica-east1` e login com Google ativos, rules e hosting publicados e primeiro e-mail autorizado; `npm run emulators` para desenvolvimento; 40 testes unitários e 16 testes de rules passando.
+
+Pendente (do desenvolvedor):
+- Teste E2E manual (roteiro no README), tarefa 7.3.
+- Publicar as rules de novo: o reforço de datas reais é posterior ao último deploy.
+
+Observações: o `firebase.json` (e-mail de suporte do OAuth) e o `scripts/emulators.mjs` (usuário de desenvolvimento) contêm um e-mail pessoal; avalie antes de tornar o repositório público. As Security Rules são testadas no emulador, o que não é uma garantia; revise-as antes de ampliar o uso.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Entregas Particulares app icon: the yellow package tag (.qty-tag) on the accent blue.
+       Full-bleed background so it also works as a maskable icon (content inside the 80% safe zone). -->
+  <rect width="512" height="512" fill="#1b4b66"/>
+  <polygon points="168,170 400,170 400,342 168,342 112,256"
+           fill="#ffc935" stroke="#ffc935" stroke-width="28" stroke-linejoin="round"/>
+  <circle cx="176" cy="256" r="17" fill="#1b4b66"/>
+  <rect x="236" y="226" width="124" height="18" rx="9" fill="#3a2a00" opacity="0.85"/>
+  <rect x="236" y="268" width="84" height="18" rx="9" fill="#3a2a00" opacity="0.85"/>
+</svg>

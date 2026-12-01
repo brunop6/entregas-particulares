@@ -1,0 +1,13 @@
+<div class="row month-header">
+  <h2>{{ title() }}</h2>
+  <select class="field month-select" aria-label="Escolher mês" (change)="onMonthChange($event)">
+    @for (option of monthOptions(); track option.value) {
+      <option [value]="option.value" [selected]="option.value === data.month()">{{ option.label }}</option>
+    }
+  </select>
+</div>
+<app-summary-tiles [totals]="totals()" [loading]="data.loading()" />
+<button class="primary-btn" type="button" [disabled]="data.loading()" (click)="download()">
+  Baixar planilha do mês
+</button>
+<app-month-table [rows]="rows()" [loading]="data.loading()" />

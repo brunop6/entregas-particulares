@@ -1,6 +1,6 @@
 # 01 · Requisitos — Entregas Particulares
 
-> Status: **rascunho aguardando aprovação** (Fase 0).
+> Status: **aprovado em 2026-12-01**.
 > Fonte: comportamento do artefato `index.html` (Balcão de Pacotes) + decisões do usuário registradas no plano.
 > Regra de ouro: o que não estiver aqui **não é implementado**. Lacunas encontradas durante a implementação são levadas ao usuário antes de qualquer decisão.
 
@@ -8,7 +8,7 @@
 
 - Formato: "Quando <gatilho>, o sistema deve <resposta>". "Deve" = obrigatório.
 - IDs: `RN-UTIL` utilitários · `RF-AUTH` login · `RF-ACC` acessos · `RF-SHELL` moldura · `RF-SYNC` sincronização · `RF-ARR` Chegou · `RF-DEL` apagar · `RF-PCK` Retirar · `RF-MON` Mês · `RF-XLS` planilha · `RF-ERR` erros · `RN-C` correções aprovadas · `RNF` não funcionais.
-- Marcação **[fiel]** = idêntico ao artefato. **[novo]** = exigido pela troca de plataforma ou decidido pelo usuário. **[corrigido]** = correção aprovada. **[a confirmar]** = texto ou valor proposto, pendente de aprovação.
+- Marcação **[fiel]** = idêntico ao artefato. **[novo]** = exigido pela troca de plataforma ou decidido pelo usuário. **[corrigido]** = correção aprovada.
 - Textos entre aspas são exatos (pt-BR). Código e dados em inglês.
 
 ## Glossário
@@ -47,10 +47,10 @@
 
 - **RF-AUTH-1** Quando um usuário não autenticado abre qualquer rota do app, o sistema deve levá-lo para a tela de login (`/sign-in`), que mostra o título "Entregas Particulares" e o botão "Entrar com Google".
 - **RF-AUTH-2** Quando o usuário toca "Entrar com Google", o sistema deve autenticar com o provedor Google do Firebase Auth (popup).
-- **RF-AUTH-3** Quando a autenticação falhar por motivo diferente de o usuário fechar o popup, o sistema deve mostrar "Não consegui entrar agora. Tente de novo." **[a confirmar]**. Se o usuário fechar o popup, nada é mostrado.
+- **RF-AUTH-3** Quando a autenticação falhar por motivo diferente de o usuário fechar o popup, o sistema deve mostrar "Não consegui entrar agora. Tente de novo.". Se o usuário fechar o popup, nada é mostrado.
 - **RF-AUTH-4** Quando o usuário está autenticado, o sistema deve verificar se existe `authorizedUsers/{email em minúsculas}`. Existindo, segue para o app (`/pickup`); não existindo, vai para `/no-access`.
-- **RF-AUTH-5** Quando a verificação do RF-AUTH-4 falhar por erro de rede/servidor, o sistema deve permanecer na tela de login mostrando "Não consegui verificar seu acesso. Confira a internet e tente de novo." **[a confirmar]**.
-- **RF-AUTH-6** A tela `/no-access` deve mostrar "O e-mail <email> não tem acesso. Peça para alguém com acesso incluir você em Acessos." **[a confirmar]** e o botão "Sair".
+- **RF-AUTH-5** Quando a verificação do RF-AUTH-4 falhar por erro de rede/servidor, o sistema deve permanecer na tela de login mostrando "Não consegui verificar seu acesso. Confira a internet e tente de novo.".
+- **RF-AUTH-6** A tela `/no-access` deve mostrar "O e-mail <email> não tem acesso. Peça para alguém com acesso incluir você em Acessos." e o botão "Sair".
 - **RF-AUTH-7** Quando um usuário autorizado abre `/sign-in` ou `/no-access`, o sistema deve redirecioná-lo para `/pickup`.
 - **RF-AUTH-8** Quando o usuário toca "Sair" (cabeçalho ou `/no-access`), o sistema deve encerrar a sessão, parar todos os listeners, limpar os dados em memória e ir para `/sign-in`.
 - **RF-AUTH-9** A sessão persiste no aparelho (persistência padrão do Firebase Auth): reabrir o app não exige novo login.
@@ -60,12 +60,13 @@
 
 - **RF-ACC-1** O cabeçalho deve ter um link "Acessos" que abre `/access`.
 - **RF-ACC-2** A tela deve ter o título "Acessos" e listar os e-mails de `authorizedUsers` em ordem alfabética, atualizando em tempo real.
-- **RF-ACC-3** A tela deve ter um campo de e-mail (placeholder "E-mail da conta Google" **[a confirmar]**) e o botão "Adicionar".
+- **RF-ACC-3** A tela deve ter um campo de e-mail (placeholder "E-mail da conta Google") e o botão "Adicionar".
 - **RF-ACC-4** Quando o usuário toca "Adicionar", o sistema deve aplicar `trim` e minúsculas ao e-mail e:
-  - se vazio ou sem formato `algo@algo.algo`: mostrar "Digite um e-mail válido." **[a confirmar]** e não gravar;
-  - se já estiver na lista: mostrar "Esse e-mail já tem acesso." **[a confirmar]** e não gravar;
-  - senão: criar `authorizedUsers/{email}` com `email` e `createdAt` (ms), limpar o campo e mostrar o toast "Acesso liberado para <email>" **[a confirmar]**.
-- **RF-ACC-5** Cada e-mail da lista, **exceto o do próprio usuário**, deve ter o botão "Remover" com confirmação em dois toques (mesmo comportamento do RF-DEL-1: vira "Confirmar" e volta após 4 s). Confirmado, o sistema apaga o documento e mostra o toast "Acesso removido de <email>" **[a confirmar]**.
+  - se vazio ou sem formato `algo@algo.algo`: mostrar "Digite um e-mail válido." abaixo do campo e não gravar;
+  - se já estiver na lista: mostrar "Esse e-mail já tem acesso." abaixo do campo e não gravar;
+  - a mensagem abaixo do campo some quando o usuário volta a digitar (decisão de 2026-12-01);
+  - senão: criar `authorizedUsers/{email}` com `email` e `createdAt` (ms), limpar o campo e mostrar o toast "Acesso liberado para <email>".
+- **RF-ACC-5** Cada e-mail da lista, **exceto o do próprio usuário**, deve ter o botão "Remover" com confirmação em dois toques (mesmo comportamento do RF-DEL-1: vira "Confirmar" e volta após 4 s). Confirmado, o sistema apaga o documento e mostra o toast "Acesso removido de <email>".
 - **RF-ACC-6** As Security Rules também devem impedir que um usuário apague o próprio e-mail (RNF-SEC-3).
 - **RF-ACC-7** Erros de gravação da tela seguem o RF-ERR.
 - **RF-ACC-8** O primeiro e-mail autorizado é cadastrado pelo desenvolvedor no console do Firestore (fora do app); o README documenta o passo.
@@ -77,7 +78,7 @@
   - enquanto não carregado (RF-SYNC-3): número "–" e texto "carregando…";
   - carregado: número N = soma de `quantity` dos `in_stock` e texto "pacotes guardados · G clientes · R$ X a receber", onde G = nº de grupos (RF-PCK-1) e X = `formatBrl(N × PRICE_PER_PACKAGE)`.
 - **RF-SHELL-3 [novo]** O cabeçalho mostra os links "Acessos" (RF-ACC-1) e "Sair" (RF-AUTH-8).
-- **RF-SHELL-4 [fiel]** Aviso de status: faixa abaixo do cabeçalho, oculta quando sem mensagem. Uma mensagem fica visível até ser substituída ou limpa (só RF-SYNC-3 a limpa).
+- **RF-SHELL-4 [fiel]** Aviso de status: faixa abaixo do cabeçalho, oculta quando sem mensagem. Uma mensagem fica visível até ser substituída ou limpa (só RF-SYNC-3 a limpa, ou RN-C4.6 a substitui).
 - **RF-SHELL-5 [fiel]** Toast: um toast novo substitui o anterior; some após 3,5 s, ou 9 s quando tem o botão "Desfazer". Tocar em "Desfazer" fecha o toast e executa a ação; erro da ação segue o RF-ERR.
 - **RF-SHELL-6 [fiel]** Ao abrir a aba Retirar, o foco vai para a busca; ao abrir a aba Chegou, para o campo de nome.
 - **RF-SHELL-7 [fiel]** O estado de cada aba sobrevive à troca de aba durante a sessão: texto da busca (Retirar), nome/quantidade/data (Chegou) e mês escolhido (Mês).
@@ -86,13 +87,13 @@
 ## RF-SYNC · Sincronização
 
 - **RF-SYNC-1** A sincronização só começa depois de o usuário ser confirmado como autorizado, e para em "Sair".
-- **RF-SYNC-2 [fiel]** `windowStart` é calculado uma vez, ao iniciar a sincronização, exatamente como no artefato: `d = new Date(); d.setMonth(d.getMonth() − 3)`; resultado = `AAAA-MM-01` de `d`. (Comportamento preservado: nos dias 29–31, o `setMonth` pode avançar o mês resultante.)
+- **RF-SYNC-2 [corrigido por RN-C5]** `windowStart` é calculado uma vez, ao iniciar a sincronização, como o dia 1º do terceiro mês civil antes do mês atual (horário local), independentemente do dia de hoje. Ex.: em 31/05/2026 → `2026-02-01`; em 15/01/2026 → `2025-10-01`.
 - **RF-SYNC-3 [fiel + corrigido por RN-C1]** O sistema mantém três listeners em tempo real sobre `deliveries`, alimentando um único conjunto de lançamentos:
   - A: `arrivalDate >= windowStart`;
   - B: `status == 'in_stock'`;
   - C: `pickupDate >= windowStart` (RN-C1).
 
-  O app só é considerado **carregado** quando os três entregaram um snapshot que não veio do cache **ou** quando algum falhou. Ao ficar carregado por sucesso, o aviso de status é limpo.
+  O app só é considerado **carregado** quando os três entregaram um snapshot que não veio do cache **ou** quando algum falhou. Depois que os três sincronizaram, **cada** snapshot que não veio do cache, de qualquer um deles, limpa o aviso de status (inclusive mensagens de erro de gravação), como no artefato.
 - **RF-SYNC-4 [fiel]** Se após 10 s ainda não estiver carregado, mostrar o aviso "Ainda não consegui buscar os pacotes. Confira a internet."
 - **RF-SYNC-5 [fiel]** Se um listener falhar, marcar como carregado e mostrar "Não consegui buscar os pacotes agora. Feche e abra de novo daqui a pouco."
 - **RF-SYNC-6 [corrigido por RN-C1]** Um lançamento só sai do conjunto quando nenhum dos listeners o contém mais.
@@ -101,7 +102,7 @@
 
 ## RF-ARR · Aba Chegou
 
-- **RF-ARR-1 [fiel]** Título "Chegou pacote". Campo de nome (placeholder "Nome no pacote", rótulo acessível "Nome do cliente", obrigatório) com autocomplete; seletor "Pacotes" (botões "−"/"+" com rótulos "Menos"/"Mais"); campo de data "Chegou em"; botão "Guardar".
+- **RF-ARR-1 [fiel]** Título "Chegou pacote". Campo de nome (placeholder "Nome no pacote", rótulo acessível "Nome do cliente", obrigatório, no máximo 200 caracteres [novo, decisão de 2026-12-01]) com autocomplete; seletor "Pacotes" (botões "−"/"+" com rótulos "Menos"/"Mais"); campo de data "Chegou em"; botão "Guardar".
 - **RF-ARR-2 [fiel]** A quantidade começa em 1 e fica limitada a 1..50.
 - **RF-ARR-3 [fiel]** A data "Chegou em" é preenchida com `today()` uma vez, quando o app abre, e aceita qualquer data.
 - **RF-ARR-4 [fiel]** Autocomplete: nomes distintos por `customerKey` (vale o primeiro `customerName` encontrado) dentre os lançamentos carregados, em ordem alfabética.
@@ -168,8 +169,8 @@
 
 Mensagens exibidas no aviso de status (RF-SHELL-4):
 
-- **RF-ERR-1 [novo]** `permission-denied` → "Este login não tem permissão para gravar. Peça para alguém com acesso incluir seu e-mail em Acessos." **[a confirmar]** (substitui a mensagem de "somente leitura" do Claude).
-- **RF-ERR-2 [novo]** `resource-exhausted` → "O limite de uso do banco foi atingido. Tente de novo mais tarde." **[a confirmar]** (substitui "O espaço do app encheu…").
+- **RF-ERR-1 [novo]** `permission-denied` → "Este login não tem permissão para gravar. Peça para alguém com acesso incluir seu e-mail em Acessos." (substitui a mensagem de "somente leitura" do Claude).
+- **RF-ERR-2 [novo]** `resource-exhausted` → "O limite de uso do banco foi atingido. Tente de novo mais tarde." (substitui "O espaço do app encheu…").
 - **RF-ERR-3 [fiel]** Qualquer outro erro → "Não consegui salvar agora. Confira a internet e tente de novo."
 - **RF-ERR-4 [novo]** Saem do app: "Os dados não abriram aqui. Entre na sua conta do Claude…" e "Não deu para baixar aqui…" (substituídos pelo fluxo de login e pelo download local).
 
@@ -184,26 +185,34 @@ Mensagens exibidas no aviso de status (RF-SHELL-4):
   3. Enquanto a consulta do item 1 não responde (ou se falhar), vale a regra do artefato: mês atual + meses de `arrivalDate` e `pickupDate` dos lançamentos carregados.
   4. Quando o mês escolhido é anterior ao mês de `windowStart`, o sistema abre dois listeners sob demanda (`arrivalDate` dentro do mês; `pickupDate` dentro do mês) num conjunto **separado**, usado apenas pela aba Mês e pela planilha desse mês. Ao trocar de mês ou sair do app, esses listeners são encerrados.
   5. Meses a partir do mês de `windowStart` usam o conjunto principal (RF-SYNC-3).
+  6. Enquanto os listeners sob demanda não entregaram o primeiro snapshot do servidor: tiles com "–", a tabela com a linha "Carregando o mês…" e o botão "Baixar planilha do mês" desabilitado. Se um deles falhar: o aviso de status mostra "Não consegui buscar este mês. Confira a internet e escolha o mês de novo." e a tabela mostra "Nenhum pacote neste mês." (decisão de 2026-12-01).
+- **RN-C5 · Início da janela.** O artefato usava `setMonth(getMonth() − 3)` sobre a data atual, o que nos dias 29–31 podia transbordar para o mês seguinte (ex.: 31/05 → 03/03 → janela a partir de `03-01` em vez de `02-01`). O cálculo passa a ser por aritmética de ano/mês: `mês = mês atual − 3`, ajustando o ano quando negativo, dia sempre 01.
 
 ## RNF · Não funcionais
 
 - **RNF-UI-1 [fiel]** Visual igual ao artefato: mesmos tokens de cor, fontes (Atkinson Hyperlegible e Bricolage Grotesque via Google Fonts), raios, tamanhos e etiqueta em forma de tag. Tema claro/escuro segue `prefers-color-scheme`.
 - **RNF-UI-2 [fiel]** Mobile first: alvos de toque grandes, abas fixas embaixo, safe-areas (`viewport-fit=cover`), animação do painel só com `prefers-reduced-motion: no-preference`.
 - **RNF-UI-3 [fiel]** Nomes de clientes são sempre renderizados como texto (interpolação do Angular), nunca como HTML.
-- **RNF-PWA-1 [novo]** PWA instalável: manifest com `name` "Entregas Particulares", `short_name` "Entregas" **[a confirmar]**, `theme_color #1b4b66`, `background_color #f3f5f7`, `display standalone`, ícones 192, 512 e maskable (arte aprovada pelo usuário).
+- **RNF-PWA-1 [novo]** PWA instalável: manifest com `name` "Entregas Particulares", `short_name` "Entregas", `theme_color #1b4b66`, `background_color #f3f5f7`, `display standalone`, ícones 192, 512 e maskable (arte aprovada pelo usuário).
 - **RNF-PWA-2 [novo]** O service worker guarda a interface e as fontes em cache; dados não ficam offline (RF-SYNC-8). Nova versão entra pelo comportamento padrão do service worker, sem aviso na tela.
 - **RNF-LANG-1 [novo]** Código, rotas, coleções, campos e valores gravados em inglês; interface e planilha em pt-BR; documentação em pt-BR.
 - **RNF-ARCH-1 [novo]** Frontend segue `/angular-feature-architecture` (standalone, OnPush, `inject()`, signals, lazy loading, fronteiras verificadas pelo script da skill).
 - **RNF-ARCH-2 [novo]** Sem Cloud Functions. O padrão `/backend-csr-architecture` é a regra para qualquer function futura.
 - **RNF-SEC-1 [novo]** Security Rules: só autorizados (e-mail verificado com documento em `authorizedUsers`) leem e gravam `deliveries`.
-- **RNF-SEC-2 [novo]** As rules de `deliveries` validam apenas o que o cliente já garante: formato na criação, as duas transições de status (RF-PCK-8 e RF-PCK-10) e apagar só `in_stock`.
+- **RNF-SEC-2 [novo]** As rules de `deliveries` validam apenas o que o cliente já garante: formato na criação (incluindo `customerName` e `customerKey` com 1 a 200 caracteres, decisão de 2026-12-01; e `arrivalDate`, `createdDate` e `pickupDate` como datas `AAAA-MM-DD` que existem no calendário, passadas ou futuras, decisão de 2026-12-01), as duas transições de status (RF-PCK-8 e RF-PCK-10) e apagar só `in_stock`.
 - **RNF-SEC-3 [novo]** As rules de `authorizedUsers`: leitura do próprio documento por qualquer autenticado; listagem e criação só por autorizados; remoção só de outro e-mail; alteração proibida.
 - **RNF-INFRA-1 [novo]** Projeto Firebase `entregas-particulares` ("Entregas Particulares"), Firestore em `southamerica-east1`, Firebase Hosting (SPA), plano Spark.
+- **RNF-DEV-1 [novo, decisão de 2026-12-01]** `npm run emulators` sobe os emuladores de Auth e Firestore e garante que `peresbruno6@gmail.com` esteja autorizado. Por padrão a sessão começa só com esse usuário. Com `--import`, carrega o último export. Com `--export`, salva os dados ao encerrar a sessão, sobrescrevendo o export anterior.
 - **RNF-GOV-1** Claude nunca faz commit, push, `git init` ou deploy; isso é do desenvolvedor.
 - **RNF-GOV-2** Nenhuma regra de negócio é inferida; lacunas são levadas ao usuário.
 
-## Pendências a confirmar nesta revisão
+## Decisões da revisão (2026-12-01)
 
-1. `short_name` do manifest: "Entregas" (RNF-PWA-1).
-2. Textos novos marcados **[a confirmar]**: RF-AUTH-3, RF-AUTH-5, RF-AUTH-6, RF-ACC-3, RF-ACC-4, RF-ACC-5, RF-ERR-1, RF-ERR-2.
-3. RF-SYNC-2: preservar o cálculo de `windowStart` idêntico ao artefato, inclusive o efeito do `setMonth` nos dias 29–31.
+1. `short_name` do manifest "Entregas" aprovado (RNF-PWA-1).
+2. Textos novos aprovados: RF-AUTH-3, RF-AUTH-5, RF-AUTH-6, RF-ACC-3, RF-ACC-4, RF-ACC-5, RF-ERR-1, RF-ERR-2.
+3. Cálculo de `windowStart` corrigido (RN-C5).
+4. Limite de 200 caracteres no nome do cliente, no campo e nas rules (exigência da skill de Security Rules contra documentos gigantes).
+5. Ícone do PWA aprovado (`design/app-icon.svg`).
+6. Teste E2E manual feito pelo desenvolvedor, com o roteiro do README.
+7. Reforço das rules: aprovado apenas o de datas reais. Não aprovados: exigir provedor Google, exigir nome/chave normalizados e exigir `amountPaid = quantity × preço`.
+8. Script `npm run emulators` (RNF-DEV-1).

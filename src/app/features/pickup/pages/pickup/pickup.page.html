@@ -1,0 +1,29 @@
+<input
+  #searchInput
+  class="field"
+  type="search"
+  placeholder="Nome do cliente…"
+  autocomplete="off"
+  aria-label="Buscar cliente"
+  [value]="state.search()"
+  (input)="onSearch($event)"
+/>
+<div class="list">
+  @if (!loaded()) {
+    <div class="empty">Carregando os pacotes guardados…</div>
+  } @else if (!visibleGroups().length) {
+    <div class="empty">
+      {{ query() ? 'Nenhum pacote guardado com esse nome.' : 'Nenhum pacote guardado. Quando chegar, toque em “Chegou”.' }}
+    </div>
+  } @else {
+    @if (!query()) {
+      <div class="label">Mais antigos primeiro</div>
+    }
+    @for (group of visibleGroups(); track group.customerKey) {
+      <app-customer-card [group]="group" (selected)="open(group)" />
+    }
+  }
+</div>
+@if (selectedGroup(); as group) {
+  <app-pickup-sheet [group]="group" (paid)="pay($event)" (removed)="remove($event)" (cancelled)="close()" />
+}

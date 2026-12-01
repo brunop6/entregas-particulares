@@ -1,0 +1,24 @@
+<app-bottom-sheet label="Retirada" (closed)="cancelled.emit()">
+  <h2>{{ group().customerName }}</h2>
+  <ul class="plain-list">
+    @for (item of items(); track item.id) {
+      <li>
+        <span>Chegou {{ item.arrivalDate | dayMonth }}</span>
+        <span class="row">
+          <span class="num">{{ item.quantity | packages }}</span>
+          <app-confirm-button (confirmed)="removed.emit(item)" />
+        </span>
+      </li>
+    }
+  </ul>
+  <div class="total">
+    <span>{{ group().quantity | packages }}</span><b class="num">{{ total() | brl }}</b>
+  </div>
+  <div class="label">Pagou com</div>
+  <div class="pay-grid">
+    @for (method of methods; track method) {
+      <button type="button" (click)="paid.emit(method)">{{ labels[method].button }}</button>
+    }
+  </div>
+  <button type="button" class="link-btn" (click)="cancelled.emit()">Cancelar</button>
+</app-bottom-sheet>

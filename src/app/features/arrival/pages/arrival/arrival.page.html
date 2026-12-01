@@ -1,0 +1,39 @@
+<h2>Chegou pacote</h2>
+<!-- ngNativeValidate keeps the browser's "required" check of the artifact. -->
+<form class="tab-page" ngNativeValidate [formGroup]="state.form" (ngSubmit)="save()">
+  <input
+    #nameInput
+    class="field"
+    list="known-names"
+    placeholder="Nome no pacote"
+    autocomplete="off"
+    aria-label="Nome do cliente"
+    maxlength="200"
+    formControlName="name"
+    required
+  />
+  <datalist id="known-names">
+    @for (name of knownNames(); track name) {
+      <option [value]="name"></option>
+    }
+  </datalist>
+  <div class="row form-row">
+    <div>
+      <div class="label">Pacotes</div>
+      <div class="stepper">
+        <button type="button" aria-label="Menos" (click)="state.setQuantity(state.quantity() - 1)">−</button>
+        <output class="num">{{ state.quantity() }}</output>
+        <button type="button" aria-label="Mais" (click)="state.setQuantity(state.quantity() + 1)">+</button>
+      </div>
+    </div>
+    <div>
+      <div class="label">Chegou em</div>
+      <input class="field date-field" type="date" formControlName="arrivalDate" />
+    </div>
+  </div>
+  <button class="primary-btn" type="submit" [disabled]="saving()">Guardar</button>
+</form>
+<div>
+  <div class="label today-label">Guardados hoje</div>
+  <app-today-list [deliveries]="todayDeliveries()" (removed)="remove($event)" />
+</div>

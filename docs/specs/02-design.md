@@ -1,14 +1,14 @@
 # 02 · Design — Entregas Particulares
 
-> Status: **rascunho aguardando aprovação** (Fase 0). Implementa os requisitos de [01-requisitos.md](01-requisitos.md).
+> Status: **aprovado em 2026-12-01**. Implementa os requisitos de [01-requisitos.md](01-requisitos.md).
 
 ## 1. Stack
 
 | Camada | Escolha |
 |---|---|
-| Frontend | Angular (última versão estável no momento do scaffold), standalone, zoneless (padrão do CLI), SCSS, Vitest |
-| Formulários | Signal Forms (aba Chegou e campo de Acessos) |
-| Firebase SDK | `@angular/fire` (se não for compatível com a versão do Angular, a implementação para e o usuário é consultado) |
+| Frontend | Angular 21.2 (CLI 21.2.7; decisão de 2026-12-01: única linha com AngularFire estável), standalone, zoneless, SCSS, Vitest |
+| Formulários | Reactive Forms (Signal Forms são experimentais no Angular 21) |
+| Firebase SDK | `@angular/fire` 21.0.0 (estável) |
 | Banco | Cloud Firestore, `southamerica-east1`, cache em memória |
 | Auth | Firebase Auth, provedor Google |
 | Hosting | Firebase Hosting (SPA, rewrite para `/index.html`) |
@@ -219,10 +219,10 @@ match /authorizedUsers/{email} {
 
 match /deliveries/{id} {
   allow read:   if isAuthorized();
-  allow create: if isAuthorized() && <campos exatos, tipos, quantity 1..50 int, datas /^\d{4}-\d{2}-\d{2}$/,
+  allow create: if isAuthorized() && <campos exatos, tipos, quantity 1..50 int, datas AAAA-MM-DD que existem no calendário,
                    status 'in_stock', pickupDate/amountPaid/paymentMethod == null>;
   allow update: if isAuthorized() && só mudam [status, pickupDate, amountPaid, paymentMethod] && (
-                   (in_stock → picked_up, pickupDate data válida, amountPaid number >= 0, paymentMethod in [PIX,CASH,CARD])
+                   (in_stock → picked_up, pickupDate data do calendário, amountPaid number >= 0, paymentMethod in [PIX,CASH,CARD])
                 || (picked_up → in_stock, os três == null));
   allow delete: if isAuthorized() && resource.data.status == 'in_stock';
 }
@@ -259,3 +259,16 @@ Qualquer validação além desta lista é regra nova e precisa do usuário. As r
 | Fluxos | E2E manual com emuladores, viewport mobile | todos os RF |
 
 Os nomes dos testes citam o ID do requisito (ex.: `it('RF-PCK-3: sem busca ordena pelo mais antigo', ...)`).
+
+## 10. Notas de implementação (registradas durante a execução)
+
+- **Versões:** Angular 21.2 + `@angular/fire` 21.0.0 + `firebase` 12.19 (uma única cópia; o `firebase` da raiz precisa seguir a faixa exigida pelo AngularFire). `xlsx` fixado em `0.18.5`.
+- **Uso do SDK:** o AngularFire registra as instâncias (`provideFirebaseApp`, `provideAuth`, `provideFirestore` com `memoryLocalCache`); os services usam as funções modulares de `firebase/firestore` e `firebase/auth` sobre essas instâncias.
+- **`core/deliveries/delivery-watch.ts`:** `watchDeliveries(queries, handlers)` abre N listeners e faz o merge por pertencimento (`delivery-store.ts`). Usado pela sincronização principal (3 listeners) e pelos meses sob demanda (2 listeners).
+- **`core/ui/tab-focus.service.ts`:** a barra de abas registra o toque e a página foca o campo (RF-SHELL-6), sem focar no primeiro carregamento, como no artefato.
+- **`core/ui/app-session.ts`:** `APP_OPENED_DATE`, a data de abertura do app (RF-ARR-3), avaliada com o bundle inicial.
+- **`features/pickup/models/pickup.model.ts`:** filtro e ordenação da aba Retirar (RF-PCK-2/3), extraídos para teste.
+- **Sair (RF-AUTH-8):** `AuthService.onSignOut(cleanup)`; sincronização, autorização em cache e services de estado das abas se registram e são limpos antes do `signOut`.
+- **Testes de Firestore:** `tests/firestore/` (Vitest em Node + `@firebase/rules-unit-testing`), executados por `npm run test:firestore` dentro do emulador.
+- **Ícone:** fonte em `design/app-icon.svg`; PNGs em `public/icons/` (any + maskable).
+- **Emuladores:** `scripts/emulators.mjs` (RNF-DEV-1) sobe Auth e Firestore, cria a conta Google de desenvolvimento e o documento em `authorizedUsers` (sem sobrescrever os importados). Export em `.emulator-data/` (ignorado pelo git). O script recusa rodar com as portas ocupadas e não repassa o `Ctrl+C` ao Firebase CLI, para não forçar a saída antes do export.

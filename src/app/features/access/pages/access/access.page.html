@@ -1,0 +1,27 @@
+<h2>Acessos</h2>
+<form class="tab-page" (ngSubmit)="add()">
+  <input
+    class="field"
+    type="email"
+    inputmode="email"
+    placeholder="E-mail da conta Google"
+    autocomplete="off"
+    aria-label="E-mail da conta Google"
+    [formControl]="emailControl"
+    (input)="onInput()"
+  />
+  @if (fieldError()) {
+    <div class="field-error" role="alert">{{ fieldError() }}</div>
+  }
+  <button class="primary-btn" type="submit">Adicionar</button>
+</form>
+<ul class="plain-list">
+  @for (email of emails(); track email) {
+    <li>
+      <span>{{ email }}</span>
+      @if (email !== ownEmail()) {
+        <app-confirm-button label="Remover" (confirmed)="remove(email)" />
+      }
+    </li>
+  }
+</ul>

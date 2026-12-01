@@ -1,0 +1,12 @@
+<header class="app-header">
+  <div>
+    <h1>Entregas Particulares</h1>
+    <div class="stock">
+      <b class="num">{{ count() }}</b><span class="muted">{{ summary() }}</span>
+    </div>
+  </div>
+  <div class="header-links">
+    <a class="link-btn" [routerLink]="accessLink.path">{{ accessLink.label }}</a>
+    <button type="button" class="link-btn" (click)="signOut.emit()">Sair</button>
+  </div>
+</header>

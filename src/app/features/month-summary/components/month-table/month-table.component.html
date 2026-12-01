@@ -1,0 +1,42 @@
+<div class="table-scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Cliente</th>
+        <th>Entrada</th>
+        <th class="n">Qtd</th>
+        <th>Saída</th>
+        <th>Pagto</th>
+        <th class="n">R$</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading()) {
+        <tr>
+          <td colspan="6" class="muted">Carregando o mês…</td>
+        </tr>
+      } @else {
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td>{{ row.customerName }}</td>
+            <td class="num">{{ row.arrivalDate | dayMonth }}</td>
+            <td class="n num">{{ row.quantity }}</td>
+            <td>
+              @if (row.status === 'in_stock') {
+                <span class="pill stored">guardado</span>
+              } @else {
+                {{ row.pickupDate | dayMonth }}
+              }
+            </td>
+            <td>{{ row.paymentMethod ? labels[row.paymentMethod].table : '' }}</td>
+            <td class="n num">{{ formatAmount(row.amountPaid) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="muted">Nenhum pacote neste mês.</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>

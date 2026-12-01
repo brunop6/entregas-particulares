@@ -1,0 +1,8 @@
+<button type="button" class="card" (click)="selected.emit()">
+  <span class="qty-tag num">{{ group().quantity }}</span>
+  <span class="customer">
+    <strong>{{ group().customerName }}@if (stale()) {<span class="stale-badge">parado</span>}</strong>
+    <small>desde {{ group().oldestArrivalDate | dayMonth }} · {{ daysLabel() }}</small>
+  </span>
+  <span class="price num">{{ price() | brl }}</span>
+</button>
