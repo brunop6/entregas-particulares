@@ -19,7 +19,8 @@
 | RF-SYNC-4/5 (10 s; falha) | `deliveries.service.ts` | R · E2E |
 | RF-ARR-1..7 (formulário, 1..50, data da abertura, autocomplete, toast, "Guardados hoje") | `features/arrival` | T (`buildNewDelivery`) · R · E2E |
 | RF-DEL-1/2 (dois toques, 4 s, "Lançamento apagado") | `shared/components/confirm-button`, páginas | T · E2E |
-| RF-PCK-1..3 (grupos, busca sem acento, ordenação) | `delivery-domain.ts#groupByCustomer`, `features/pickup/models/pickup.model.ts` | T |
+| RF-PCK-1/2 (grupos, busca sem acento) | `delivery-domain.ts#groupByCustomer`, `features/pickup/models/pickup.model.ts` | T |
+| RF-PCK-3, RF-PCK-11/12 (ordenação personalizada; deixou de ser [fiel], decisão de 2026-12-01) | `features/pickup/models/pickup.model.ts`, `pickup-state.service.ts`, página Retirar | T · E2E |
 | RF-PCK-4/5 (mensagens, card, "parado", "desde · há N dias") | `features/pickup` | R · E2E |
 | RF-PCK-6/7 (painel com o grupo do toque, itens, total, pagamento, Cancelar, fundo fecha) | `pickup-sheet`, `bottom-sheet` | R · E2E |
 | RF-PCK-8..10 (baixa, toast, Desfazer) | `delivery-writer.service.ts`, `pickup.page.ts` | T (rules/batch) · E2E |

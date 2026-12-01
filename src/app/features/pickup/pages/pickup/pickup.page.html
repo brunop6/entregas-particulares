@@ -16,9 +16,10 @@
       {{ query() ? 'Nenhum pacote guardado com esse nome.' : 'Nenhum pacote guardado. Quando chegar, toque em “Chegou”.' }}
     </div>
   } @else {
-    @if (!query()) {
-      <div class="label">Mais antigos primeiro</div>
-    }
+    <div class="sort-bar">
+      <button type="button" class="sort-btn" (click)="nextType()">{{ typeLabel() }}</button>
+      <button type="button" class="sort-btn" (click)="toggleDirection()">{{ directionLabel() }}</button>
+    </div>
     @for (group of visibleGroups(); track group.customerKey) {
       <app-customer-card [group]="group" (selected)="open(group)" />
     }

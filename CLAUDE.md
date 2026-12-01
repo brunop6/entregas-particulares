@@ -45,7 +45,7 @@ Angular 21.2 (standalone, zoneless, signals, Reactive Forms), `@angular/fire` 21
 - `core/deliveries`: modelo (`delivery.interface.ts`), configuração (`delivery.config.ts`), funções puras (`delivery-domain.ts`), merge de listeners (`delivery-store.ts` + `delivery-watch.ts`), `DeliveriesService` (sincronização) e `DeliveryWriterService` (gravações).
 - `core/ui`: `ToastService`, `StatusService`, `write-error.ts`, `app-pages.ts` (rotas das abas e links), `TabFocusService`, `APP_OPENED_DATE`.
 - `shared`: shell (layout autenticado, cabeçalho com "Acessos"/"Sair", abas, aviso, toast), `bottom-sheet`, `confirm-button`, pipes e `utils` (`format.ts`, `payment-labels.ts`).
-- `features`: `pickup` (/pickup, Retirar), `arrival` (/arrival, Chegou), `month-summary` (/month, Mês + planilha), `access` (/access, Acessos), `auth` (/sign-in, /no-access). Cada uma tem `README.md`.
+- `features`: `pickup` (/pickup, Retirar, com ordenação personalizada por nome, data ou quantidade, RF-PCK-11), `arrival` (/arrival, Chegou), `month-summary` (/month, Mês + planilha), `access` (/access, Acessos), `auth` (/sign-in, /no-access). Cada uma tem `README.md`.
 - O estado das abas (busca, formulário, mês) fica em services `providedIn: 'root'` para sobreviver à troca de aba (RF-SHELL-7); eles se limpam no "Sair".
 - A tela se atualiza só pelos snapshots; as gravações nunca alteram o estado local diretamente. O DOM usa só interpolação (nomes de clientes nunca viram HTML).
 - Estilos globais em `src/styles.scss` (tokens em `:root`, tema escuro por `prefers-color-scheme`); os componentes usam essas classes.

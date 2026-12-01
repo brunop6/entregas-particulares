@@ -81,7 +81,7 @@
 - **RF-SHELL-4 [fiel]** Aviso de status: faixa abaixo do cabeçalho, oculta quando sem mensagem. Uma mensagem fica visível até ser substituída ou limpa (só RF-SYNC-3 a limpa, ou RN-C4.6 a substitui).
 - **RF-SHELL-5 [fiel]** Toast: um toast novo substitui o anterior; some após 3,5 s, ou 9 s quando tem o botão "Desfazer". Tocar em "Desfazer" fecha o toast e executa a ação; erro da ação segue o RF-ERR.
 - **RF-SHELL-6 [fiel]** Ao abrir a aba Retirar, o foco vai para a busca; ao abrir a aba Chegou, para o campo de nome.
-- **RF-SHELL-7 [fiel]** O estado de cada aba sobrevive à troca de aba durante a sessão: texto da busca (Retirar), nome/quantidade/data (Chegou) e mês escolhido (Mês).
+- **RF-SHELL-7 [fiel]** O estado de cada aba sobrevive à troca de aba durante a sessão: texto da busca e ordenação (Retirar; a ordenação é [novo], RF-PCK-12), nome/quantidade/data (Chegou) e mês escolhido (Mês).
 - **RF-SHELL-8 [novo]** Rota padrão: `''` → `/pickup`. Rotas: `/pickup` (Retirar), `/arrival` (Chegou), `/month` (Mês), `/access` (Acessos), `/sign-in`, `/no-access`.
 
 ## RF-SYNC · Sincronização
@@ -120,7 +120,12 @@
 
 - **RF-PCK-1 [fiel]** Grupos: lançamentos `in_stock` agrupados por `customerKey`; cada grupo tem o nome do primeiro lançamento encontrado, a soma das quantidades, a lista de lançamentos e a `arrivalDate` mais antiga.
 - **RF-PCK-2 [fiel]** Busca (placeholder "Nome do cliente…", rótulo "Buscar cliente"): filtra grupos cuja chave contém `toCustomerKey(busca)`.
-- **RF-PCK-3 [fiel]** Ordem: com busca, alfabética pela chave; sem busca, `arrivalDate` mais antiga primeiro, empate pela chave, precedida do rótulo "Mais antigos primeiro".
+- **RF-PCK-3 [novo, decisão de 2026-12-01]** Ordem: a lista segue o tipo e o sentido escolhidos no seletor (RF-PCK-11), com ou sem busca. Critérios:
+  - "Ordem alfabética": pela `customerKey`;
+  - "Por data": pela `arrivalDate` mais antiga do grupo (a mesma do "desde DD/MM" do card);
+  - "Por quantidade": pela soma das quantidades do grupo.
+
+  Crescente = menor primeiro (A→Z, data mais antiga, menos pacotes); decrescente = o inverso. Em "Por data" e "Por quantidade", o empate é desfeito pela `customerKey` crescente, nos dois sentidos. Substitui o comportamento do artefato (com busca, alfabética; sem busca, mais antigos primeiro, com o rótulo "Mais antigos primeiro").
 - **RF-PCK-4 [fiel]** Mensagens: não carregado → "Carregando os pacotes guardados…"; sem resultados com busca → "Nenhum pacote guardado com esse nome."; sem grupos → "Nenhum pacote guardado. Quando chegar, toque em “Chegou”."
 - **RF-PCK-5 [fiel]** Card do grupo (tocável): etiqueta amarela com a quantidade; nome; selo "parado" quando `daysSince(mais antiga) >= STALE_AFTER_DAYS`; linha "desde DD/MM · hoje | há 1 dia | há N dias"; valor `formatBrl(qtd × PRICE_PER_PACKAGE)`.
 - **RF-PCK-6 [fiel]** Tocar no card abre o painel de retirada com o grupo **como estava no momento do toque** (o painel não se atualiza depois).
@@ -128,6 +133,18 @@
 - **RF-PCK-8 [fiel + corrigido por RN-C2]** Quando o usuário toca uma forma de pagamento: fechar o painel; gravar, **num único lote atômico**, em cada lançamento do grupo: `status = 'picked_up'`, `pickupDate = today()`, `amountPaid = quantity × PRICE_PER_PACKAGE`, `paymentMethod` (`PIX` | `CASH` | `CARD`).
 - **RF-PCK-9 [fiel]** Sucesso: limpar a busca e mostrar o toast "NOME retirou · R$ X no PIX" / "… no dinheiro" / "… no cartão" com o botão "Desfazer". Erro: RF-ERR, sem toast e sem limpar a busca.
 - **RF-PCK-10 [fiel + corrigido por RN-C2]** "Desfazer": volta os mesmos lançamentos, num único lote atômico, para `status = 'in_stock'`, `pickupDate = null`, `amountPaid = null`, `paymentMethod = null`; sucesso → toast "Retirada desfeita"; erro → RF-ERR.
+- **RF-PCK-11 [novo, decisão de 2026-12-01]** Seletor de ordenação: ocupa o lugar do antigo rótulo "Mais antigos primeiro" e aparece sempre que a lista tem ao menos um grupo, com ou sem busca. É uma linha com dois botões lado a lado:
+  - **Tipo:** mostra "Ordem alfabética", "Por data" ou "Por quantidade". Cada toque passa ao tipo seguinte, em ciclo (Ordem alfabética → Por data → Por quantidade → Ordem alfabética), **mantendo o sentido atual**.
+  - **Sentido:** cada toque alterna entre crescente e decrescente. O texto depende do tipo:
+
+    | Tipo | Crescente | Decrescente |
+    |---|---|---|
+    | Ordem alfabética | "A → Z" | "Z → A" |
+    | Por data | "Mais antigos" | "Mais recentes" |
+    | Por quantidade | "Menos pacotes" | "Mais pacotes" |
+
+  Nenhum toque abre menu ou painel. O texto visível de cada botão é o seu nome acessível.
+- **RF-PCK-12 [novo, decisão de 2026-12-01]** Padrão: "Ordem alfabética" crescente. A escolha sobrevive à troca de aba durante a sessão (RF-SHELL-7) e volta ao padrão ao recarregar o app ou no "Sair" (RF-AUTH-8).
 
 ## RF-MON · Aba Mês
 
@@ -216,3 +233,4 @@ Mensagens exibidas no aviso de status (RF-SHELL-4):
 6. Teste E2E manual feito pelo desenvolvedor, com o roteiro do README.
 7. Reforço das rules: aprovado apenas o de datas reais. Não aprovados: exigir provedor Google, exigir nome/chave normalizados e exigir `amountPaid = quantity × preço`.
 8. Script `npm run emulators` (RNF-DEV-1).
+9. Ordenação personalizada na aba Retirar (RF-PCK-3, RF-PCK-11, RF-PCK-12), substituindo a ordem fixa do artefato.

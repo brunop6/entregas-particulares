@@ -63,3 +63,10 @@
 - [x] 9.1 Reforço das rules: datas que existem no calendário + testes — RNF-SEC-2
 - [x] 9.2 `npm run emulators` com usuário autorizado, `--import` e `--export` — RNF-DEV-1
 - [x] 9.3 Remover dos documentos as pendências de publicação já cumpridas
+
+## Fase 10 · Ordenação personalizada na aba Retirar (2026-12-01)
+- [x] 10.1 Ordenação e ciclo no `pickup.model.ts`, com testes citando RF-PCK-3/11/12 (3 tipos × 2 sentidos, empates, ciclo do tipo mantendo o sentido, textos dos botões)
+- [x] 10.2 Tipo e sentido em `PickupStateService` (padrão "Ordem alfabética" crescente, limpeza no "Sair") — RF-PCK-12
+- [x] 10.3 Seletor na página Retirar no lugar do rótulo "Mais antigos primeiro", com os estilos globais de `src/styles.scss` e teste de componente dos toques — RF-PCK-11
+- [x] 10.4 Atualizar o README da feature e o `CLAUDE.md`; rodar o verificador de fronteiras
+- [x] 10.5 Incluir a ordenação no roteiro E2E manual do README (desenvolvedor)

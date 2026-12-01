@@ -267,7 +267,7 @@ Os nomes dos testes citam o ID do requisito (ex.: `it('RF-PCK-3: sem busca orden
 - **`core/deliveries/delivery-watch.ts`:** `watchDeliveries(queries, handlers)` abre N listeners e faz o merge por pertencimento (`delivery-store.ts`). Usado pela sincronização principal (3 listeners) e pelos meses sob demanda (2 listeners).
 - **`core/ui/tab-focus.service.ts`:** a barra de abas registra o toque e a página foca o campo (RF-SHELL-6), sem focar no primeiro carregamento, como no artefato.
 - **`core/ui/app-session.ts`:** `APP_OPENED_DATE`, a data de abertura do app (RF-ARR-3), avaliada com o bundle inicial.
-- **`features/pickup/models/pickup.model.ts`:** filtro e ordenação da aba Retirar (RF-PCK-2/3), extraídos para teste.
+- **`features/pickup/models/pickup.model.ts`:** filtro e ordenação da aba Retirar (RF-PCK-2/3), extraídos para teste. Com a ordenação personalizada (RF-PCK-3/11/12, decisão de 2026-12-01), a ordenação recebe `{ by: 'name' | 'date' | 'quantity', direction: 'asc' | 'desc' }`, e o próximo tipo do ciclo e os textos dos botões também são funções puras do model. O tipo e o sentido ficam em `PickupStateService`, junto com a busca, e são limpos no "Sair".
 - **Sair (RF-AUTH-8):** `AuthService.onSignOut(cleanup)`; sincronização, autorização em cache e services de estado das abas se registram e são limpos antes do `signOut`.
 - **Testes de Firestore:** `tests/firestore/` (Vitest em Node + `@firebase/rules-unit-testing`), executados por `npm run test:firestore` dentro do emulador.
 - **Ícone:** fonte em `design/app-icon.svg`; PNGs em `public/icons/` (any + maskable).

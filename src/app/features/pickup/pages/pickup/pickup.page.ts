@@ -25,7 +25,13 @@ import { formatBrl } from '../../../../shared/utils/format';
 import { PAYMENT_LABELS } from '../../../../shared/utils/payment-labels';
 import { CustomerCardComponent } from '../../components/customer-card/customer-card.component';
 import { PickupSheetComponent } from '../../components/pickup-sheet/pickup-sheet.component';
-import { filterAndSortGroups } from '../../models/pickup.model';
+import {
+  filterAndSortGroups,
+  nextSortType,
+  sortDirectionLabel,
+  sortTypeLabel,
+  toggleSortDirection,
+} from '../../models/pickup.model';
 import { PickupStateService } from '../../services/pickup-state.service';
 
 /** RF-PCK: "Retirar" tab. */
@@ -51,7 +57,12 @@ export class PickupPage {
   /** RF-PCK-2: the query is the customer key of the search text. */
   protected readonly query = computed(() => toCustomerKey(this.state.search()));
   /** RF-PCK-2/3 */
-  protected readonly visibleGroups = computed(() => filterAndSortGroups(this.deliveries.groups(), this.query()));
+  protected readonly visibleGroups = computed(() =>
+    filterAndSortGroups(this.deliveries.groups(), this.query(), this.state.sort()),
+  );
+  /** RF-PCK-11 */
+  protected readonly typeLabel = computed(() => sortTypeLabel(this.state.sort()));
+  protected readonly directionLabel = computed(() => sortDirectionLabel(this.state.sort()));
   /** RF-PCK-6: group captured when the card was tapped. */
   protected readonly selectedGroup = signal<CustomerGroup | null>(null);
 
@@ -66,6 +77,16 @@ export class PickupPage {
 
   protected onSearch(event: Event): void {
     this.state.search.set((event.target as HTMLInputElement).value);
+  }
+
+  /** RF-PCK-11 */
+  protected nextType(): void {
+    this.state.sort.update(nextSortType);
+  }
+
+  /** RF-PCK-11 */
+  protected toggleDirection(): void {
+    this.state.sort.update(toggleSortDirection);
   }
 
   protected open(group: CustomerGroup): void {
