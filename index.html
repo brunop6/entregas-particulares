@@ -1,0 +1,390 @@
+<title>Balcão de Pacotes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* Layout: uma coluna de celular, abas fixas embaixo (Retirar / Chegou / Mês), botões grandes para o polegar */
+:root{
+  --bg:#f3f5f7; --card:#ffffff; --ink:#14232e; --muted:#5b6b77; --line:#d9e0e6;
+  --tag:#ffc935; --tag-ink:#3a2a00; --go:#1e7a52; --go-bg:#e3f3ea; --warn:#a14a00; --warn-bg:#fff0dd;
+  --accent:#1b4b66; --accent-ink:#ffffff;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f171d; --card:#17232b; --ink:#e8eef2; --muted:#9aabb7; --line:#2a3a45;
+  --tag:#ffcf4a; --tag-ink:#2b1f00; --go:#6fd3a2; --go-bg:#173528; --warn:#ffb36b; --warn-bg:#3a2615;
+  --accent:#7fc1e3; --accent-ink:#0c1a22; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f171d; --card:#17232b; --ink:#e8eef2; --muted:#9aabb7; --line:#2a3a45;
+  --tag:#ffcf4a; --tag-ink:#2b1f00; --go:#6fd3a2; --go-bg:#173528; --warn:#ffb36b; --warn-bg:#3a2615;
+  --accent:#7fc1e3; --accent-ink:#0c1a22; color-scheme:dark }
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:17px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.15rem;font-weight:600}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.stock{display:flex;gap:8px;align-items:baseline}
+.stock b{font-family:var(--display);font-size:2rem;font-weight:800;line-height:1}
+.status{font-size:.9rem;padding:8px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn)}
+input,select,button{font:inherit;color:inherit}
+.field{width:100%;box-sizing:border-box;padding:14px 16px;font-size:1.15rem;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.field:focus{outline:none;border-color:var(--accent)}
+button{cursor:pointer;border:0;border-radius:14px}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.big{width:100%;padding:16px;font-weight:700;font-size:1.15rem;background:var(--accent);color:var(--accent-ink)}
+.big:disabled{opacity:.45;cursor:default}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;width:100%}
+.qty{min-width:2.6rem;height:2.6rem;display:grid;place-items:center;border-radius:8px;background:var(--tag);color:var(--tag-ink);font-family:var(--display);font-weight:800;font-size:1.25rem;
+  clip-path:polygon(18% 0,100% 0,100% 100%,18% 100%,0 50%)} /* formato de etiqueta */
+.who{min-width:0}
+.who strong{display:block;font-size:1.1rem;overflow-wrap:anywhere}
+.who small{color:var(--muted)}
+.price{font-weight:700;font-size:1.1rem}
+.old{font-size:.8rem;font-weight:700;color:var(--warn);background:var(--warn-bg);padding:2px 8px;border-radius:99px;margin-left:6px;white-space:nowrap}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
+.row{display:flex;gap:10px;align-items:center}
+.step{display:flex;align-items:center;gap:0;border:2px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.step button{width:56px;height:56px;font-size:1.6rem;font-weight:700;background:transparent;border-radius:0}
+.step output{min-width:48px;text-align:center;font-family:var(--display);font-size:1.6rem;font-weight:800}
+.label{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.recent li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.recent{list-style:none;margin:0;padding:0}
+.linkbtn{background:none;padding:6px 8px;color:var(--accent);font-weight:700;font-size:.95rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+nav button{padding:12px 6px;font-weight:700;background:transparent;color:var(--muted)}
+nav button[aria-current="page"]{background:var(--tag);color:var(--tag-ink)}
+/* painel de pagamento */
+.sheet-bg{position:fixed;inset:0;background:rgb(0 0 0 / .45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;box-sizing:border-box;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:14px;max-height:90%;overflow:auto}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
+.total b{font-family:var(--display);font-size:2.2rem;font-weight:800}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay button{padding:20px 6px;font-weight:700;font-size:1.1rem;background:var(--go);color:var(--bg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;
+  background:var(--ink);color:var(--bg);padding:12px 14px 12px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-sizing:border-box}
+.toast button{background:var(--tag);color:var(--tag-ink);padding:8px 12px;font-weight:700;border-radius:10px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-family:var(--display);font-size:1.5rem;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 8px}
+.pill{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:99px}
+.pill.ok{background:var(--go-bg);color:var(--go)} .pill.st{background:var(--warn-bg);color:var(--warn)}
+.del{background:none;color:var(--warn);font-weight:700;padding:6px 8px;font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){ .sheet{animation:up .18s ease-out} @keyframes up{from{transform:translateY(30px);opacity:.6}} }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Balcão de Pacotes</h1>
+      <div class="stock"><b class="num" id="stockN">–</b><span class="muted" id="stockTxt">carregando…</span></div>
+    </div>
+  </header>
+  <div class="status" id="status" hidden></div>
+
+  <!-- RETIRAR -->
+  <section id="v-retirar" class="wrap" style="gap:12px">
+    <input class="field" id="busca" type="search" placeholder="Nome do cliente…" autocomplete="off" aria-label="Buscar cliente">
+    <div class="list" id="lista"></div>
+  </section>
+
+  <!-- CHEGOU -->
+  <section id="v-chegou" class="wrap" style="gap:12px" hidden>
+    <h2>Chegou pacote</h2>
+    <form id="fChegou" class="wrap" style="gap:12px">
+      <input class="field" id="cNome" list="nomes" placeholder="Nome no pacote" autocomplete="off" aria-label="Nome do cliente" required>
+      <datalist id="nomes"></datalist>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div>
+          <div class="label">Pacotes</div>
+          <div class="step"><button type="button" id="menos" aria-label="Menos">−</button><output id="cQtd" class="num">1</output><button type="button" id="mais" aria-label="Mais">+</button></div>
+        </div>
+        <div>
+          <div class="label">Chegou em</div>
+          <input class="field" id="cData" type="date" style="width:auto;padding:12px">
+        </div>
+      </div>
+      <button class="big" id="bGuardar" type="submit">Guardar</button>
+    </form>
+    <div>
+      <div class="label" style="margin-bottom:4px">Guardados hoje</div>
+      <ul class="recent" id="hoje"></ul>
+    </div>
+  </section>
+
+  <!-- MÊS -->
+  <section id="v-mes" class="wrap" style="gap:12px" hidden>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <h2 id="mesTitulo">Mês</h2>
+      <select class="field" id="mesSel" style="width:auto;padding:10px 12px" aria-label="Escolher mês"></select>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <button class="big" id="bExport" type="button">Baixar planilha do mês</button>
+    <div class="scroll"><table id="tab"><thead><tr><th>Cliente</th><th>Entrada</th><th class="n">Qtd</th><th>Saída</th><th>Pagto</th><th class="n">R$</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<nav><div class="in">
+  <button data-v="retirar" aria-current="page">Retirar</button>
+  <button data-v="chegou">Chegou</button>
+  <button data-v="mes">Mês</button>
+</div></nav>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const PRECO = 2; // R$ por pacote
+const DIAS_ALERTA = 7;
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const hoje = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const chave = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+const limpa = s => s.replace(/\s+/g,' ').trim().toUpperCase();
+const brl = v => 'R$ ' + Number(v||0).toFixed(2).replace('.',',');
+const dataBR = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '';
+const dias = s => Math.round((new Date(hoje()) - new Date(s)) / 864e5);
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const el = (tag, props={}, ...kids) => { const e=document.createElement(tag); Object.assign(e, props); for(const k of kids) e.append(k); return e; };
+
+let db=null, docs=new Map(), carregado=false, qtd=1;
+
+function status(msg){ const s=$('#status'); s.textContent=msg||''; s.hidden=!msg; }
+
+/* ---------- abas ---------- */
+function abrir(v){
+  for(const b of document.querySelectorAll('nav button')){ if(b.dataset.v===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); }
+  for(const id of ['retirar','chegou','mes']) $('#v-'+id).hidden = id!==v;
+  if(v==='chegou') setTimeout(()=>$('#cNome').focus(),50);
+  if(v==='retirar') setTimeout(()=>$('#busca').focus(),50);
+  render();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrir(b.dataset.v));
+
+/* ---------- dados ---------- */
+const todos = () => [...docs.values()];
+const pendentes = () => todos().filter(d=>d.status==='estoque');
+
+function grupos(){
+  const g=new Map();
+  for(const d of pendentes()){
+    const k=d.chave; if(!g.has(k)) g.set(k,{chave:k,nome:d.nome,qtd:0,itens:[],maisAntigo:d.entrada});
+    const x=g.get(k); x.qtd+=d.qtd; x.itens.push(d); if(d.entrada<x.maisAntigo) x.maisAntigo=d.entrada;
+  }
+  return [...g.values()];
+}
+
+/* ---------- render ---------- */
+function render(){
+  const pend=pendentes(), gs=grupos();
+  const n=pend.reduce((a,d)=>a+d.qtd,0);
+  $('#stockN').textContent = carregado ? n : '–';
+  $('#stockTxt').textContent = carregado ? `pacotes guardados · ${gs.length} clientes · ${brl(n*PRECO)} a receber` : 'carregando…';
+  renderLista(gs); renderHoje(); renderNomes(); renderMes();
+}
+
+function renderLista(gs){
+  const q=chave($('#busca').value||''), box=$('#lista'); box.replaceChildren();
+  let lista=gs.filter(g=>!q || g.chave.includes(q));
+  lista.sort((a,b)=> q ? a.chave.localeCompare(b.chave) : a.maisAntigo.localeCompare(b.maisAntigo) || a.chave.localeCompare(b.chave));
+  if(!carregado){ box.append(el('div',{className:'empty',textContent:'Carregando os pacotes guardados…'})); return; }
+  if(!lista.length){
+    box.append(el('div',{className:'empty',textContent: q ? 'Nenhum pacote guardado com esse nome.' : 'Nenhum pacote guardado. Quando chegar, toque em “Chegou”.'}));
+    return;
+  }
+  if(!q) box.append(el('div',{className:'label',textContent:'Mais antigos primeiro'}));
+  for(const g of lista){
+    const d=dias(g.maisAntigo);
+    const sub=el('small',{textContent:`desde ${dataBR(g.maisAntigo)} · ${d===0?'hoje':d===1?'há 1 dia':'há '+d+' dias'}`});
+    const nome=el('strong',{textContent:g.nome});
+    if(d>=DIAS_ALERTA) nome.append(el('span',{className:'old',textContent:'parado'}));
+    const c=el('button',{className:'card',type:'button'},
+      el('span',{className:'qty num',textContent:g.qtd}),
+      el('span',{className:'who'},nome,sub),
+      el('span',{className:'price num',textContent:brl(g.qtd*PRECO)}));
+    c.onclick=()=>abrirRetirada(g.chave);
+    box.append(c);
+  }
+}
+
+function renderHoje(){
+  const ul=$('#hoje'); ul.replaceChildren();
+  const h=todos().filter(d=>d.criadoEm===hoje()).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!h.length){ ul.append(el('li',{className:'muted',textContent:'Nada guardado hoje ainda.'})); return; }
+  for(const d of h){
+    const right=el('span',{className:'row'}, el('span',{className:'num',textContent:d.qtd+(d.qtd>1?' pacotes':' pacote')}));
+    if(d.status==='estoque'){ const x=el('button',{className:'del',type:'button',textContent:'Apagar'}); x.onclick=()=>apagar(d,x); right.append(x); }
+    ul.append(el('li',{}, el('span',{textContent:d.nome}), right));
+  }
+}
+
+function renderNomes(){
+  const dl=$('#nomes'); const vistos=new Map();
+  for(const d of todos()) if(!vistos.has(d.chave)) vistos.set(d.chave,d.nome);
+  dl.replaceChildren(...[...vistos.values()].sort().map(n=>el('option',{value:n})));
+}
+
+/* ---------- chegou ---------- */
+function setQtd(v){ qtd=Math.max(1,Math.min(50,v)); $('#cQtd').textContent=qtd; }
+$('#menos').onclick=()=>setQtd(qtd-1);
+$('#mais').onclick=()=>setQtd(qtd+1);
+$('#cData').value=hoje();
+$('#fChegou').onsubmit=async e=>{
+  e.preventDefault();
+  const nome=limpa($('#cNome').value); if(!nome || !db) return;
+  const b=$('#bGuardar'); b.disabled=true;
+  const doc={nome,chave:chave(nome),qtd,entrada:$('#cData').value||hoje(),status:'estoque',saida:null,valor:null,pagamento:null,criadoEm:hoje(),ts:Date.now()};
+  try{
+    await db.collection('entregas').add(doc);
+    toast(`${qtd} ${qtd>1?'pacotes':'pacote'} de ${nome} guardado${qtd>1?'s':''}`);
+    $('#cNome').value=''; setQtd(1); $('#cNome').focus();
+  }catch(err){ erroEscrita(err); }
+  b.disabled=false;
+};
+
+async function apagar(d,btn){
+  if(btn.dataset.ok!=='1'){ btn.dataset.ok='1'; btn.textContent='Confirmar'; setTimeout(()=>{btn.dataset.ok='';btn.textContent='Apagar';},4000); return false; }
+  try{ await db.doc('entregas/'+d.id).delete(); toast('Lançamento apagado'); return true; }catch(err){ erroEscrita(err); return false; }
+}
+
+/* ---------- retirada ---------- */
+function fecharSheet(){ $('#sheetRoot').replaceChildren(); }
+function abrirRetirada(k){
+  const g=grupos().find(x=>x.chave===k); if(!g) return;
+  const bg=el('div',{className:'sheet-bg'}); bg.onclick=e=>{ if(e.target===bg) fecharSheet(); };
+  const s=el('div',{className:'sheet',role:'dialog','aria-label':'Retirada'});
+  s.append(el('h2',{textContent:g.nome}));
+  const itens=el('ul',{className:'recent'});
+  for(const d of g.itens.sort((a,b)=>a.entrada.localeCompare(b.entrada))){
+    const x=el('button',{className:'del',type:'button',textContent:'Apagar'}); x.onclick=async()=>{ if(await apagar(d,x)) fecharSheet(); };
+    itens.append(el('li',{}, el('span',{textContent:`Chegou ${dataBR(d.entrada)}`}), el('span',{className:'row'}, el('span',{className:'num',textContent:d.qtd+(d.qtd>1?' pacotes':' pacote')}), x)));
+  }
+  s.append(itens);
+  s.append(el('div',{className:'total'}, el('span',{textContent:`${g.qtd} ${g.qtd>1?'pacotes':'pacote'}`}), el('b',{className:'num',textContent:brl(g.qtd*PRECO)})));
+  s.append(el('div',{className:'label',textContent:'Pagou com'}));
+  const pay=el('div',{className:'pay'});
+  for(const f of ['PIX','DINHEIRO','CARTÃO']){
+    const b=el('button',{type:'button',textContent:f==='DINHEIRO'?'Dinheiro':f==='CARTÃO'?'Cartão':'PIX'});
+    b.onclick=()=>darBaixa(g,f); pay.append(b);
+  }
+  s.append(pay);
+  const c=el('button',{className:'linkbtn',type:'button',textContent:'Cancelar'}); c.onclick=fecharSheet; s.append(c);
+  bg.append(s); $('#sheetRoot').replaceChildren(bg);
+}
+
+async function darBaixa(g,forma){
+  fecharSheet();
+  const dia=hoje(), feitos=[];
+  try{
+    for(const d of g.itens){
+      await db.doc('entregas/'+d.id).update({status:'retirado',saida:dia,valor:d.qtd*PRECO,pagamento:forma});
+      feitos.push(d.id);
+    }
+    $('#busca').value=''; render();
+    toast(`${g.nome} retirou · ${brl(g.qtd*PRECO)} no ${forma==='DINHEIRO'?'dinheiro':forma==='CARTÃO'?'cartão':'PIX'}`, async()=>{
+      for(const id of feitos) await db.doc('entregas/'+id).update({status:'estoque',saida:null,valor:null,pagamento:null});
+      toast('Retirada desfeita');
+    });
+  }catch(err){ erroEscrita(err); }
+}
+
+/* ---------- mês ---------- */
+function mesesDisponiveis(){
+  const s=new Set([hoje().slice(0,7)]);
+  for(const d of todos()){ s.add(d.entrada.slice(0,7)); if(d.saida) s.add(d.saida.slice(0,7)); }
+  return [...s].sort().reverse();
+}
+function nomeMes(m){ return MESES[+m.slice(5,7)-1]+' '+m.slice(0,4); }
+function linhasMes(m){ return todos().filter(d=>d.entrada.slice(0,7)===m).sort((a,b)=>a.entrada.localeCompare(b.entrada)||(a.ts||0)-(b.ts||0)); }
+function renderMes(){
+  const sel=$('#mesSel'), atual=sel.value||hoje().slice(0,7);
+  const ms=mesesDisponiveis();
+  sel.replaceChildren(...ms.map(m=>el('option',{value:m,textContent:nomeMes(m)})));
+  sel.value=ms.includes(atual)?atual:ms[0];
+  const m=sel.value; $('#mesTitulo').textContent='Resumo de '+MESES[+m.slice(5,7)-1];
+  const chegaram=linhasMes(m);
+  const pagos=todos().filter(d=>d.saida && d.saida.slice(0,7)===m);
+  const soma=f=>pagos.filter(d=>d.pagamento===f).reduce((a,d)=>a+(d.valor||0),0);
+  const tile=(t,v)=>el('div',{className:'tile'}, el('span',{className:'muted',textContent:t}), el('b',{className:'num',textContent:v}));
+  $('#tiles').replaceChildren(
+    tile('Pacotes que chegaram', chegaram.reduce((a,d)=>a+d.qtd,0)),
+    tile('Recebido no mês', brl(pagos.reduce((a,d)=>a+(d.valor||0),0))),
+    tile('PIX', brl(soma('PIX'))), tile('Dinheiro', brl(soma('DINHEIRO'))),
+    tile('Cartão', brl(soma('CARTÃO'))), tile('Ainda guardados', chegaram.filter(d=>d.status==='estoque').reduce((a,d)=>a+d.qtd,0)));
+  const tb=$('#tab tbody'); tb.replaceChildren();
+  for(const d of chegaram){
+    const st=d.status==='estoque'?el('span',{className:'pill st',textContent:'guardado'}):document.createTextNode(dataBR(d.saida));
+    tb.append(el('tr',{}, el('td',{textContent:d.nome}), el('td',{className:'num',textContent:dataBR(d.entrada)}), el('td',{className:'n num',textContent:d.qtd}),
+      el('td',{},st), el('td',{textContent:d.pagamento?d.pagamento[0]+d.pagamento.slice(1).toLowerCase():''}), el('td',{className:'n num',textContent:d.valor?d.valor.toFixed(2).replace('.',','):''})));
+  }
+  if(!chegaram.length) tb.append(el('tr',{}, el('td',{colSpan:6,className:'muted',textContent:'Nenhum pacote neste mês.'})));
+}
+$('#mesSel').onchange=renderMes;
+
+$('#bExport').onclick=async()=>{
+  const m=$('#mesSel').value, rows=linhasMes(m);
+  const dl=await claude?.use?.('downloads');
+  if(!dl || !window.XLSX){ toast('Não deu para baixar aqui. Abra pelo navegador do celular ou computador.'); return; }
+  const aoa=[['CLIENTE','DATA DE ENTRADA','QUANTIDADE','VALOR A PAGAR','DATA DE SAÍDA','VALOR PAGO','FORMA DE PAGAMENTO','STATUS']];
+  const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+  for(const d of rows) aoa.push([d.nome,br(d.entrada),d.qtd,d.qtd*PRECO,br(d.saida),d.valor||'',d.pagamento||'',d.status==='estoque'?'NO ESTOQUE':'JÁ RETIRADO']);
+  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:22},{wch:14},{wch:12},{wch:14},{wch:14},{wch:12},{wch:20},{wch:14}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Entregas');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{ await dl.save({filename:`Entregas ${nomeMes(m)}.xlsx`,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}); }
+  catch(e){ if(e?.code!=='declined') toast('Não foi possível baixar a planilha agora.'); }
+};
+
+/* ---------- avisos ---------- */
+let toastTimer;
+function toast(msg,desfazer){
+  clearTimeout(toastTimer);
+  const t=el('div',{className:'toast',role:'status'}, el('span',{textContent:msg}));
+  if(desfazer){ const b=el('button',{type:'button',textContent:'Desfazer'}); b.onclick=()=>{ $('#toastRoot').replaceChildren(); desfazer().catch(erroEscrita); }; t.append(b); }
+  $('#toastRoot').replaceChildren(t);
+  toastTimer=setTimeout(()=>$('#toastRoot').replaceChildren(), desfazer?9000:3500);
+}
+function erroEscrita(err){
+  if(err?.code==='invalid_argument') status('Este acesso só pode ver a lista. Peça para quem criou o app compartilhar com você como Editor.');
+  else if(err?.code==='quota_exceeded') status('O espaço do app encheu. Peça para apagar meses antigos.');
+  else status('Não consegui salvar agora. Confira a internet e tente de novo.');
+}
+
+/* ---------- início ---------- */
+$('#busca').oninput=()=>renderLista(grupos());
+render();
+(async()=>{
+  db = await (window.claude?.use?.('db') ?? null);
+  if(!db){ status('Os dados não abriram aqui. Entre na sua conta do Claude e abra o link de novo.'); return; }
+  const timer=setTimeout(()=>{ if(!carregado) status('Ainda não consegui buscar os pacotes. Confira a internet.'); },10000);
+  const desde = (()=>{ const d=new Date(); d.setMonth(d.getMonth()-3); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'; })();
+  const vistos={a:false,b:false};
+  const recebe=(lado)=>snap=>{
+    for(const ch of snap.docChanges()){
+      if(ch.type==='removed'){ const cur=docs.get(ch.doc.id); if(cur && cur._lado===lado) docs.delete(ch.doc.id); }
+      else docs.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id,_lado:lado});
+    }
+    if(!snap.metadata.fromCache){ vistos[lado]=true; if(vistos.a&&vistos.b){ carregado=true; clearTimeout(timer); status(''); } }
+    render();
+  };
+  const falha=e=>{ clearTimeout(timer); carregado=true; status('Não consegui buscar os pacotes agora. Feche e abra de novo daqui a pouco.'); render(); };
+  db.collection('entregas').where('entrada','>=',desde).onSnapshot(recebe('a'),falha);
+  db.collection('entregas').where('status','==','estoque').onSnapshot(recebe('b'),falha);
+})();
+</script>
