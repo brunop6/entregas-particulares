@@ -1,5 +1,5 @@
 <h2>Acessos</h2>
-<form class="tab-page" (ngSubmit)="add()">
+<form class="tab-page" [formGroup]="form" (ngSubmit)="add()">
   <input
     class="field"
     type="email"
@@ -7,7 +7,7 @@
     placeholder="E-mail da conta Google"
     autocomplete="off"
     aria-label="E-mail da conta Google"
-    [formControl]="emailControl"
+    formControlName="email"
     (input)="onInput()"
   />
   @if (fieldError()) {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AuthService, normalizeEmail } from '../../../../core/auth';
 import { StatusService, ToastService } from '../../../../core/ui';
 import { ConfirmButtonComponent } from '../../../../shared/components/confirm-button/confirm-button.component';
@@ -22,7 +22,7 @@ export class AccessPage {
   private readonly toast = inject(ToastService);
   private readonly status = inject(StatusService);
 
-  protected readonly emailControl = new FormControl('', { nonNullable: true });
+  protected readonly form = new FormGroup({ email: new FormControl('', { nonNullable: true }) });
   protected readonly emails = signal<string[]>([]);
   protected readonly fieldError = signal('');
   /** RF-ACC-5: own email has no "Remover". */
@@ -43,7 +43,7 @@ export class AccessPage {
 
   /** RF-ACC-4 */
   protected async add(): Promise<void> {
-    const email = normalizeEmail(this.emailControl.value);
+    const email = normalizeEmail(this.form.controls.email.value);
     if (!isValidEmail(email)) {
       this.fieldError.set(INVALID_EMAIL);
       return;
@@ -54,7 +54,7 @@ export class AccessPage {
     }
     try {
       await this.users.add(email);
-      this.emailControl.setValue('');
+      this.form.reset();
       this.toast.show(`Acesso liberado para ${email}`);
     } catch (error) {
       this.status.showWriteError(error);
