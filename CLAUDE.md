@@ -31,6 +31,8 @@ node ~/.claude/skills/angular-feature-architecture/scripts/check-boundaries.mjs 
 
 Testes com timers falsos em componentes: use `fixture.detectChanges()`, não `whenStable()` (o modo zoneless agenda via timers). `vi.mock` não é usado: lógica testável fica em funções puras (`*.model.ts`, `delivery-domain.ts`, `delivery-store.ts`).
 
+Formulários: `(ngSubmit)` só é emitido quando o `<form>` tem `[formGroup]` (ou `NgForm`, do `FormsModule`, que o projeto não usa). Só com `[formControl]` solto, o build passa, mas o envio nativo recarrega a página e o handler nunca roda (foi o defeito do cadastro em `/access`). Teste o envio disparando `submit` no DOM, como em `access.page.spec.ts`.
+
 ## Stack e versões
 
 `environment.ts` é substituído por `environment.development.ts` no modo de desenvolvimento; por isso nenhum dos dois pode importar do outro (a config comum fica em `src/environments/firebase.config.ts`). O `ng build` de produção não pega erros do modo de desenvolvimento: confira também o `ng serve` no navegador.
@@ -61,10 +63,9 @@ Angular 21.2 (standalone, zoneless, signals, Reactive Forms), `@angular/fire` 21
 
 ## Estado atual (2026-12-01)
 
-Feito: tudo em [03-tarefas.md](docs/specs/03-tarefas.md), exceto a 7.3. App completo; projeto Firebase `entregas-particulares` com Firestore em `southamerica-east1` e login com Google ativos, rules e hosting publicados e primeiro e-mail autorizado; `npm run emulators` para desenvolvimento; 40 testes unitários e 16 testes de rules passando.
+Feito: tudo em [03-tarefas.md](docs/specs/03-tarefas.md), exceto a 7.3. App completo; projeto Firebase `entregas-particulares` com Firestore em `southamerica-east1` e login com Google ativos, rules e hosting publicados e primeiro e-mail autorizado; `npm run emulators` para desenvolvimento; 41 testes unitários passando e 16 testes de rules (não reexecutados desde a correção de `/access`, que não alterou as rules). O cadastro de e-mails em `/access` foi corrigido (commit `a538961`). As rules publicadas, conferidas nesta data, correspondem ao `firestore.rules` do repositório.
 
 Pendente (do desenvolvedor):
 - Teste E2E manual (roteiro no README), tarefa 7.3.
-- Publicar as rules de novo: o reforço de datas reais é posterior ao último deploy.
 
 Observações: o `firebase.json` (e-mail de suporte do OAuth) e o `scripts/emulators.mjs` (usuário de desenvolvimento) contêm um e-mail pessoal; avalie antes de tornar o repositório público. As Security Rules são testadas no emulador, o que não é uma garantia; revise-as antes de ampliar o uso.
